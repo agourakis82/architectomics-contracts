@@ -5,8 +5,7 @@ Sounio-first contracts, topology semantics, operator invariants, and epistemic s
 ## Status
 
 This repository is the initial bootstrap scaffold.
-
-It is currently staged under the `agourakis82` account and is intended to move into the `Architectomics` GitHub organization once that organization exists.
+It now holds the first committed Sounio contract surface for the live `Architectomics` organization.
 
 ## Purpose
 
@@ -25,8 +24,29 @@ It is responsible for:
 - `schemas/` canonical JSON and table schemas
 - `docs/` semantic specifications and migration notes
 
+## Initial Bootstrap
+
+The first implemented contract pass lives in:
+
+- `sounio/src/topology_contracts.sio`
+
+It establishes the initial contract surface for:
+
+- genome-domain classes used across platform and model layers
+- genome topology classes
+- operator-space admissibility
+- intervention admissibility
+
+Quick verification command:
+
+```bash
+cd sounio
+souc check src/topology_contracts.sio
+souc run src/topology_contracts.sio
+```
+
 ## Next Steps
 
-1. Define `GenomeTopology`, `GenomeDomain`, and `OperatorSpace`.
-2. Encode topology-specific transform contracts.
+1. Encode topology-specific transform contracts beyond admissibility checks.
+2. Add architecture-state contracts for landmark confidence and intervention provenance.
 3. Version the first shared evidence and simulation schemas.

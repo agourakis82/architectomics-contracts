@@ -1,0 +1,183 @@
+/// Architectomics topology and intervention contracts.
+///
+/// This bootstrap module is intentionally standalone so it can be checked with
+/// the locally available Sounio compiler without depending on multi-file import
+/// resolution.
+
+module topology_contracts;
+
+type GenomeDomain = u8;
+type GenomeTopology = u8;
+type OperatorSpace = u8;
+type InterventionKind = u8;
+
+pub const DOMAIN_BACTERIA: GenomeDomain = 0;
+pub const DOMAIN_PLASMID: GenomeDomain = 1;
+pub const DOMAIN_VIRUS: GenomeDomain = 2;
+pub const DOMAIN_ORGANELLE: GenomeDomain = 3;
+pub const DOMAIN_EUK_CHROMOSOME: GenomeDomain = 4;
+
+pub const TOPOLOGY_CIRCULAR: GenomeTopology = 0;
+pub const TOPOLOGY_LINEAR: GenomeTopology = 1;
+
+pub const OPERATOR_SPACE_CIRCULAR_DNA: OperatorSpace = 0;
+pub const OPERATOR_SPACE_LINEAR_DNA: OperatorSpace = 1;
+pub const OPERATOR_SPACE_ARCHITECTURE_AWARE: OperatorSpace = 2;
+
+pub const INTERVENTION_SHIFT_ORIGIN: InterventionKind = 0;
+pub const INTERVENTION_INVERT_SEGMENT: InterventionKind = 1;
+pub const INTERVENTION_REPLICHORE_SWAP: InterventionKind = 2;
+pub const INTERVENTION_LINEARIZE: InterventionKind = 3;
+pub const INTERVENTION_CIRCULARIZE: InterventionKind = 4;
+
+pub struct ContractSelection {
+    topology: GenomeTopology,
+    operator_space: OperatorSpace,
+}
+
+pub struct InterventionSpec {
+    topology: GenomeTopology,
+    kind: InterventionKind,
+}
+
+pub fn domain_is_valid(domain: GenomeDomain) -> bool {
+    domain == DOMAIN_BACTERIA
+        || domain == DOMAIN_PLASMID
+        || domain == DOMAIN_VIRUS
+        || domain == DOMAIN_ORGANELLE
+        || domain == DOMAIN_EUK_CHROMOSOME
+}
+
+pub fn topology_is_valid(topology: GenomeTopology) -> bool {
+    topology == TOPOLOGY_CIRCULAR || topology == TOPOLOGY_LINEAR
+}
+
+pub fn operator_space_is_valid(operator_space: OperatorSpace) -> bool {
+    operator_space == OPERATOR_SPACE_CIRCULAR_DNA
+        || operator_space == OPERATOR_SPACE_LINEAR_DNA
+        || operator_space == OPERATOR_SPACE_ARCHITECTURE_AWARE
+}
+
+pub fn intervention_kind_is_valid(kind: InterventionKind) -> bool {
+    kind == INTERVENTION_SHIFT_ORIGIN
+        || kind == INTERVENTION_INVERT_SEGMENT
+        || kind == INTERVENTION_REPLICHORE_SWAP
+        || kind == INTERVENTION_LINEARIZE
+        || kind == INTERVENTION_CIRCULARIZE
+}
+
+pub fn operator_space_is_allowed(topology: GenomeTopology, operator_space: OperatorSpace) -> bool {
+    if !topology_is_valid(topology) || !operator_space_is_valid(operator_space) {
+        false
+    } else if topology == TOPOLOGY_CIRCULAR {
+        operator_space == OPERATOR_SPACE_CIRCULAR_DNA
+            || operator_space == OPERATOR_SPACE_ARCHITECTURE_AWARE
+    } else if topology == TOPOLOGY_LINEAR {
+        operator_space == OPERATOR_SPACE_LINEAR_DNA
+            || operator_space == OPERATOR_SPACE_ARCHITECTURE_AWARE
+    } else {
+        false
+    }
+}
+
+pub fn intervention_is_allowed(topology: GenomeTopology, kind: InterventionKind) -> bool {
+    if !topology_is_valid(topology) || !intervention_kind_is_valid(kind) {
+        false
+    } else if topology == TOPOLOGY_CIRCULAR {
+        kind == INTERVENTION_SHIFT_ORIGIN
+            || kind == INTERVENTION_INVERT_SEGMENT
+            || kind == INTERVENTION_REPLICHORE_SWAP
+            || kind == INTERVENTION_LINEARIZE
+    } else if topology == TOPOLOGY_LINEAR {
+        kind == INTERVENTION_INVERT_SEGMENT
+            || kind == INTERVENTION_CIRCULARIZE
+    } else {
+        false
+    }
+}
+
+pub fn selection_is_valid(selection: &ContractSelection) -> bool with Panic {
+    operator_space_is_allowed(selection.topology, selection.operator_space)
+}
+
+pub fn intervention_spec_is_valid(spec: &InterventionSpec) -> bool with Panic {
+    intervention_is_allowed(spec.topology, spec.kind)
+}
+
+fn report(label: str, ok: bool) with IO {
+    if ok {
+        print("PASS: ", label, "\n");
+    } else {
+        print("FAIL: ", label, "\n");
+    }
+}
+
+pub fn main() -> i32 with IO, Panic {
+    var failures: i32 = 0;
+
+    let case_0 = domain_is_valid(DOMAIN_BACTERIA);
+    report("bacteria domain tag is valid", case_0);
+    if !case_0 { failures = failures + 1; }
+
+    let case_00 = !domain_is_valid(9);
+    report("unknown domain tag is rejected", case_00);
+    if !case_00 { failures = failures + 1; }
+
+    let circular_selection = ContractSelection {
+        topology: TOPOLOGY_CIRCULAR,
+        operator_space: OPERATOR_SPACE_CIRCULAR_DNA,
+    };
+    let linear_selection = ContractSelection {
+        topology: TOPOLOGY_LINEAR,
+        operator_space: OPERATOR_SPACE_LINEAR_DNA,
+    };
+    let invalid_selection = ContractSelection {
+        topology: TOPOLOGY_LINEAR,
+        operator_space: OPERATOR_SPACE_CIRCULAR_DNA,
+    };
+
+    let circular_shift_origin = InterventionSpec {
+        topology: TOPOLOGY_CIRCULAR,
+        kind: INTERVENTION_SHIFT_ORIGIN,
+    };
+    let linear_circularize = InterventionSpec {
+        topology: TOPOLOGY_LINEAR,
+        kind: INTERVENTION_CIRCULARIZE,
+    };
+    let invalid_replichore_swap = InterventionSpec {
+        topology: TOPOLOGY_LINEAR,
+        kind: INTERVENTION_REPLICHORE_SWAP,
+    };
+
+    let case_1 = selection_is_valid(&circular_selection);
+    report("circular topology accepts circular DNA operators", case_1);
+    if !case_1 { failures = failures + 1; }
+
+    let case_2 = selection_is_valid(&linear_selection);
+    report("linear topology accepts linear DNA operators", case_2);
+    if !case_2 { failures = failures + 1; }
+
+    let case_3 = !selection_is_valid(&invalid_selection);
+    report("linear topology rejects circular DNA operators", case_3);
+    if !case_3 { failures = failures + 1; }
+
+    let case_4 = intervention_spec_is_valid(&circular_shift_origin);
+    report("circular topology accepts shift-origin intervention", case_4);
+    if !case_4 { failures = failures + 1; }
+
+    let case_5 = intervention_spec_is_valid(&linear_circularize);
+    report("linear topology accepts circularize intervention", case_5);
+    if !case_5 { failures = failures + 1; }
+
+    let case_6 = !intervention_spec_is_valid(&invalid_replichore_swap);
+    report("linear topology rejects replichore swap", case_6);
+    if !case_6 { failures = failures + 1; }
+
+    if failures == 0 {
+        print("All topology contracts passed.\n");
+        0
+    } else {
+        print("Topology contract failures: ", failures, "\n");
+        1
+    }
+}

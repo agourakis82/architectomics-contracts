@@ -1,0 +1,9 @@
+[package]
+name = "architectomics-contracts"
+version = "0.1.0"
+authors = ["Demetrios Agourakis <agourakis82@users.noreply.github.com>"]
+description = "Topology and intervention contracts for Architectomics"
+
+[lib]
+name = "architectomics_contracts"
+crate-type = ["rlib"]
